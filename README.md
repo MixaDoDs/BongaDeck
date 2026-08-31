@@ -1,6 +1,6 @@
 # BongaDeck
 
-Кот поверх всех окон на KDE/Wayland. Если есть мышь — левая лапа бьёт по всей клавиатуре, в правой ездит мышка за курсором. Если мыши нет — обе лапы как раньше, по двум бонго. Клики сквозь него проходят, фокус не крадёт.
+Кот поверх всех окон на KDE/Wayland. Обе лапы бьют по клавиатуре как по бонго. Клики сквозь него проходят, фокус не крадёт.
 
 ![BongaDeck](docs/bongadeck.png)
 
@@ -8,7 +8,7 @@
 
 Скачай `bongadeck` из [последнего релиза](https://github.com/MixaDoDs/BongaDeck/releases/latest). SHA-256 в описании релиза.
 
-Нужны Qt 6 (Core, Gui, Qml, Quick) и `layer-shell-qt`. Чтобы читать клавиатуру и мышь, пользователь должен иметь доступ к `/dev/input/event*` — обычно группа `input`.
+Нужны Qt 6 (Core, Gui, Qml, Quick) и `layer-shell-qt`. Чтобы читать клавиатуру, пользователь должен иметь доступ к `/dev/input/event*` — обычно группа `input`.
 
 ```bash
 chmod +x bongadeck
@@ -43,13 +43,13 @@ cmake --install build --prefix ~/.local
 monitor=PRIMARY
 position=down-right
 size=50%
-mode=mouse
+mode=keyboard
 ```
 
 - `monitor` — `PRIMARY` или имя выхода, как в `DP-1` / `HDMI-A-1`
 - `position` — `up-left`, `up`, `up-right`, `left`, `center`, `right`, `down-left`, `down`, `down-right`
 - `size` — масштаб спрайта `864×360` (`50%` = `432×180`)
-- `mode` — `keyboard` (обе лапы по клаве, мышки нет) или `mouse` (левая лапа на всю клаву, правая водит мышку по всем мониторам)
+- `mode` — сейчас только `keyboard` (обе лапы по клаве)
 
 Не запускай от root.
 

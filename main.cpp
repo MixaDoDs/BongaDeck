@@ -355,7 +355,7 @@ int main(int argc, char **argv)
     {
         QSettings startup(configPath(), QSettings::IniFormat);
         engine.rootContext()->setContextProperty(QStringLiteral("overlayUsesMouse"),
-            modeUsesMouse(startup.value(QStringLiteral("Overlay/mode"), QStringLiteral("mouse")).toString()));
+            modeUsesMouse(startup.value(QStringLiteral("Overlay/mode"), QStringLiteral("keyboard")).toString()));
     }
     const QUrl source(QStringLiteral("qrc:/qt/qml/BongaDeck/Overlay.qml"));
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
@@ -426,7 +426,7 @@ int main(int argc, char **argv)
         engine.rootContext()->setContextProperty(QStringLiteral("overlayWidth"), size.width());
         engine.rootContext()->setContextProperty(QStringLiteral("overlayHeight"), size.height());
         const QString mode = normalizeMode(live.value(QStringLiteral("Overlay/mode"),
-            QStringLiteral("mouse")).toString());
+            QStringLiteral("keyboard")).toString());
         engine.rootContext()->setContextProperty(QStringLiteral("overlayUsesMouse"),
             modeUsesMouse(mode));
         qInfo().noquote() << "Reloaded" << liveConfig
