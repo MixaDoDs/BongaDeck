@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=BongaDeck
+Comment=Кот поверх окон: бонго от клавиатуры и мыши
+Exec=bongadeck
+Icon=bongadeck
+Terminal=false
+StartupNotify=false
+Categories=Utility;Amusement;
+Keywords=bongo;cat;overlay;keyboard;
