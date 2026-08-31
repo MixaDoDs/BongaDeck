@@ -1,6 +1,7 @@
 #include <cmath>
 
 #include <QCommandLineOption>
+#include <QCursor>
 #include <QCommandLineParser>
 #include <QDir>
 #include <QFileInfo>
@@ -124,6 +125,9 @@ QScreen *screenByName(const QString &requested)
 class InputBridge final : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(bool mousePresent READ mousePresent NOTIFY mousePresentChanged)
+    Q_PROPERTY(qreal cursorNX READ cursorNX NOTIFY cursorChanged)
+    Q_PROPERTY(qreal cursorNY READ cursorNY NOTIFY cursorChanged)
 public:
     explicit InputBridge(bool useEvdev, bool debugInput, QObject *parent = nullptr)
         : QObject(parent), m_useEvdev(useEvdev), m_debugInput(debugInput)
@@ -132,12 +136,21 @@ public:
         connect(&m_process, &QProcess::readyReadStandardError, this, [this] {
             const QString error = QString::fromLocal8Bit(m_process.readAllStandardError()).trimmed();
             if (!error.isEmpty()) qWarning().noquote() << "input:" << error;
+            if (error.contains(QStringLiteral("EVDEV mouse")))
+                setMousePresent(true);
         });
         connect(&m_process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
             qInfo() << "input helper stopped" << code << status;
             if (!m_stopping && m_useEvdev) QTimer::singleShot(1000, this, &InputBridge::start);
         });
+        connect(&m_cursorTimer, &QTimer::timeout, this, &InputBridge::pollCursor);
+        m_cursorTimer.setInterval(16);
+        m_cursorTimer.start();
     }
+
+    bool mousePresent() const { return m_mousePresent; }
+    qreal cursorNX() const { return m_cursorNX; }
+    qreal cursorNY() const { return m_cursorNY; }
 
     Q_INVOKABLE void start()
     {
@@ -175,6 +188,8 @@ signals:
     void mouseMoved(int dx, int dy);
     void mouseButton(QString button);
     void status(QString value);
+    void mousePresentChanged();
+    void cursorChanged();
 
 private slots:
     void readOutput()
@@ -190,24 +205,55 @@ private slots:
                 if (m_debugInput) qInfo() << "BRIDGE -> rightTriggered";
                 emit rightTriggered();
             } else if (fields[0] == QStringLiteral("M") && fields.size() >= 3) {
+                setMousePresent(true);
                 const int dx = fields[1].toInt();
                 const int dy = fields[2].toInt();
                 if (m_debugInput) qInfo() << "INPUT mouse REL_X=" << dx << "REL_Y=" << dy;
                 emit mouseMoved(dx, dy);
             } else if (fields[0] == QStringLiteral("B") && fields.size() >= 2) {
+                setMousePresent(true);
                 if (m_debugInput) qInfo() << "INPUT mouse button=" << fields[1];
                 emit mouseButton(fields[1]);
             } else if (fields[0] == QStringLiteral("STATUS") && fields.size() >= 2) {
                 emit status(fields[1]);
+                if (fields.size() >= 4)
+                    setMousePresent(fields[3].toInt() > 0);
             }
         }
     }
 
+    void setMousePresent(bool present)
+    {
+        if (m_mousePresent == present) return;
+        m_mousePresent = present;
+        emit mousePresentChanged();
+    }
+
+    void pollCursor()
+    {
+        const QPoint point = QCursor::pos();
+        QScreen *screen = QGuiApplication::screenAt(point);
+        if (!screen) screen = QGuiApplication::primaryScreen();
+        if (!screen) return;
+        const QRect geometry = screen->geometry();
+        if (geometry.width() <= 0 || geometry.height() <= 0) return;
+        const qreal nx = qBound(0.0, (point.x() - geometry.x()) / qreal(geometry.width()), 1.0);
+        const qreal ny = qBound(0.0, (point.y() - geometry.y()) / qreal(geometry.height()), 1.0);
+        if (qAbs(nx - m_cursorNX) < 0.001 && qAbs(ny - m_cursorNY) < 0.001) return;
+        m_cursorNX = nx;
+        m_cursorNY = ny;
+        emit cursorChanged();
+    }
+
 private:
     QProcess m_process;
+    QTimer m_cursorTimer;
     bool m_useEvdev = true;
     bool m_debugInput = false;
     bool m_stopping = false;
+    bool m_mousePresent = false;
+    qreal m_cursorNX = 0.5;
+    qreal m_cursorNY = 0.5;
 };
 
 int main(int argc, char **argv)

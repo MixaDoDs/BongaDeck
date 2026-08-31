@@ -14,48 +14,49 @@ Window {
 
     property bool leftDown: false
     property bool rightDown: false
-    property real handX: 0
-    property real handY: 0
-    property real targetHandX: 0
-    property real targetHandY: 0
+    property bool mouseClicked: false
     property int keypressDuration: 95
-    readonly property string frameFile: leftDown && rightDown
-        ? "bongo-cat-both-down.png"
-        : leftDown ? "bongo-cat-left-down.png"
-        : rightDown ? "bongo-cat-right-down.png"
-        : "bongo-cat-both-up.png"
+    readonly property bool mouseMode: inputBridge.mousePresent
+    readonly property string frameFile: {
+        if (root.mouseMode)
+            return root.leftDown ? "bongo-cat-left-down.png" : "bongo-cat-both-up.png"
+        if (root.leftDown && root.rightDown)
+            return "bongo-cat-both-down.png"
+        if (root.leftDown)
+            return "bongo-cat-left-down.png"
+        if (root.rightDown)
+            return "bongo-cat-right-down.png"
+        return "bongo-cat-both-up.png"
+    }
 
-    function triggerLeft() { console.info("QML -> triggerLeft"); leftDown = true; leftTimer.restart() }
-    function triggerRight() { console.info("QML -> triggerRight"); rightDown = true; rightTimer.restart() }
-    function moveMouse(dx, dy) {
-        targetHandX = Math.max(-26, Math.min(26, targetHandX + dx * 0.55))
-        targetHandY = Math.max(-18, Math.min(18, targetHandY + dy * 0.55))
-        handX = targetHandX
-        handY = targetHandY
-        mouseRest.restart()
+    function triggerLeft() {
+        leftDown = true
+        leftTimer.restart()
+    }
+    function triggerRight() {
+        if (root.mouseMode) {
+            triggerLeft()
+            return
+        }
+        rightDown = true
+        rightTimer.restart()
     }
 
     Connections {
         target: inputBridge
-        function onLeftTriggered() { if (debugInput) console.info("QML -> triggerLeft"); root.triggerLeft() }
-        function onRightTriggered() { if (debugInput) console.info("QML -> triggerRight"); root.triggerRight() }
-        function onMouseMoved(dx, dy) { if (debugInput) console.info("QML -> mouseMoved", dx, dy); root.moveMouse(dx, dy) }
-        function onMouseButton(button) { /* mouse buttons never drive keyboard paws */ }
-    }
-    Timer { id: leftTimer; interval: root.keypressDuration; onTriggered: root.leftDown = false }
-    Timer { id: rightTimer; interval: root.keypressDuration; onTriggered: root.rightDown = false }
-    Timer {
-        id: mouseRest
-        interval: 150
-        onTriggered: {
-            root.targetHandX = 0
-            root.targetHandY = 0
-            root.handX = 0
-            root.handY = 0
+        function onLeftTriggered() { root.triggerLeft() }
+        function onRightTriggered() { root.triggerRight() }
+        function onMouseButton(button) {
+            if (!root.mouseMode)
+                return
+            root.mouseClicked = true
+            clickTimer.restart()
         }
     }
-    Behavior on handX { NumberAnimation { duration: 45; easing.type: Easing.OutCubic } }
-    Behavior on handY { NumberAnimation { duration: 45; easing.type: Easing.OutCubic } }
+
+    Timer { id: leftTimer; interval: root.keypressDuration; onTriggered: root.leftDown = false }
+    Timer { id: rightTimer; interval: root.keypressDuration; onTriggered: root.rightDown = false }
+    Timer { id: clickTimer; interval: 90; onTriggered: root.mouseClicked = false }
 
     Image {
         id: frame
@@ -64,9 +65,21 @@ Window {
         smooth: true
         mipmap: true
         source: Qt.resolvedUrl("assets/" + root.frameFile)
-        // Keep the complete composition visible while mouse decomposition is
-        // disabled; REL events must never blank the cat.
-        visible: true
-        onStatusChanged: if (debugInput && status === Image.Ready) console.info("FRAME", root.frameFile)
+    }
+
+    Image {
+        id: mouseSprite
+        visible: root.mouseMode
+        width: root.width * 0.12
+        height: width
+        x: root.width * 0.60 + (inputBridge.cursorNX - 0.5) * root.width * 0.24
+        y: root.height * 0.50 + (inputBridge.cursorNY - 0.5) * root.height * 0.30
+            + (root.mouseClicked ? root.height * 0.03 : 0)
+        source: Qt.resolvedUrl("assets/mouse.png")
+        fillMode: Image.PreserveAspectFit
+        smooth: true
+        mipmap: true
+        Behavior on x { NumberAnimation { duration: 40; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: 40; easing.type: Easing.OutCubic } }
     }
 }

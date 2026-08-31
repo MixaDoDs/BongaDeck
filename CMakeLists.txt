@@ -23,6 +23,7 @@ qt_add_qml_module(bongadeck
         assets/bongo-cat-left-down.png
         assets/bongo-cat-right-down.png
         assets/bongo-cat-both-down.png
+        assets/mouse.png
 )
 
 target_compile_definitions(bongadeck PRIVATE

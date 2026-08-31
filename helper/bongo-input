@@ -354,8 +354,11 @@ def watch_direct(debug: bool = False) -> int:
         except OSError:
             continue
         print(f"EVDEV mouse {device['path']} ready", file=sys.stderr, flush=True)
-    count = len(keyboard_fds) + len(mouse_fds)
-    print(f"STATUS\t{'ready' if count else 'no-device'}\t{count}", flush=True)
+    print(
+        f"STATUS\t{'ready' if (keyboard_fds or mouse_fds) else 'no-device'}"
+        f"\t{len(keyboard_fds)}\t{len(mouse_fds)}",
+        flush=True,
+    )
     return watch_session(keyboard_fds, mouse_fds, None, debug=debug)
 
 
