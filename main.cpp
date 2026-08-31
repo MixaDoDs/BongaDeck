@@ -8,6 +8,7 @@
 #include <QFileSystemWatcher>
 #include <QGuiApplication>
 #include <QMargins>
+#include <QRect>
 #include <QProcess>
 #include <QQuickWindow>
 #include <QScreen>
@@ -98,6 +99,28 @@ QString configPath()
 {
     return QStandardPaths::writableLocation(QStandardPaths::ConfigLocation)
         + QStringLiteral("/bongadeck/config.ini");
+}
+
+QString normalizeMode(QString mode)
+{
+    mode = mode.trimmed().toLower();
+    if (mode == QStringLiteral("keyboard") || mode == QStringLiteral("kbd")
+        || mode == QStringLiteral("keys"))
+        return QStringLiteral("keyboard");
+    return QStringLiteral("mouse");
+}
+
+bool modeUsesMouse(const QString &mode)
+{
+    return normalizeMode(mode) == QStringLiteral("mouse");
+}
+
+QRect virtualDesktop()
+{
+    QRect desk;
+    for (QScreen *screen : QGuiApplication::screens())
+        desk = desk.united(screen->geometry());
+    return desk;
 }
 
 QString helperPathFor(const QString &name)
@@ -233,10 +256,13 @@ private slots:
     void pollCursor()
     {
         const QPoint point = QCursor::pos();
-        QScreen *screen = m_targetScreen ? m_targetScreen : QGuiApplication::screenAt(point);
-        if (!screen) screen = QGuiApplication::primaryScreen();
-        if (!screen) return;
-        const QRect geometry = screen->geometry();
+        QRect geometry = virtualDesktop();
+        if (!geometry.isValid()) {
+            QScreen *screen = m_targetScreen ? m_targetScreen : QGuiApplication::screenAt(point);
+            if (!screen) screen = QGuiApplication::primaryScreen();
+            if (!screen) return;
+            geometry = screen->geometry();
+        }
         if (geometry.width() <= 0 || geometry.height() <= 0) return;
         const qreal nx = qBound(0.0, (point.x() - geometry.x()) / qreal(geometry.width()), 1.0);
         const qreal ny = qBound(0.0, (point.y() - geometry.y()) / qreal(geometry.height()), 1.0);
@@ -326,6 +352,11 @@ int main(int argc, char **argv)
     engine.rootContext()->setContextProperty(QStringLiteral("debugInput"), parser.isSet(debugInputOption));
     engine.rootContext()->setContextProperty(QStringLiteral("overlayWidth"), overlaySize.width());
     engine.rootContext()->setContextProperty(QStringLiteral("overlayHeight"), overlaySize.height());
+    {
+        QSettings startup(configPath(), QSettings::IniFormat);
+        engine.rootContext()->setContextProperty(QStringLiteral("overlayUsesMouse"),
+            modeUsesMouse(startup.value(QStringLiteral("Overlay/mode"), QStringLiteral("mouse")).toString()));
+    }
     const QUrl source(QStringLiteral("qrc:/qt/qml/BongaDeck/Overlay.qml"));
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
         [source] { qCritical() << "Could not load" << source; QCoreApplication::exit(1); }, Qt::QueuedConnection);
@@ -394,10 +425,15 @@ int main(int argc, char **argv)
         window->setHeight(size.height());
         engine.rootContext()->setContextProperty(QStringLiteral("overlayWidth"), size.width());
         engine.rootContext()->setContextProperty(QStringLiteral("overlayHeight"), size.height());
+        const QString mode = normalizeMode(live.value(QStringLiteral("Overlay/mode"),
+            QStringLiteral("mouse")).toString());
+        engine.rootContext()->setContextProperty(QStringLiteral("overlayUsesMouse"),
+            modeUsesMouse(mode));
         qInfo().noquote() << "Reloaded" << liveConfig
                           << "monitor=" << (screen ? screen->name() : QStringLiteral("?"))
                           << "position=" << position
-                          << "size=" << configuredSize;
+                          << "size=" << configuredSize
+                          << "mode=" << mode;
         armConfigWatcher();
     };
     QObject::connect(configWatcher, &QFileSystemWatcher::fileChanged,

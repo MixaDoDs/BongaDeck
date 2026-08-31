@@ -16,7 +16,7 @@ Window {
     property bool rightDown: false
     property bool mouseClicked: false
     property int keypressDuration: 95
-    readonly property bool mouseMode: inputBridge.mousePresent
+    readonly property bool mouseMode: overlayUsesMouse
     readonly property string frameFile: {
         if (root.mouseMode)
             return root.leftDown ? "bongo-cat-left-down.png" : "bongo-cat-both-up.png"
@@ -72,9 +72,10 @@ Window {
         visible: root.mouseMode
         width: root.width * 0.095
         height: width * 1.2
-        x: root.width * 0.698 - width / 2 + (inputBridge.cursorNX - 0.5) * root.width * 0.07
-        y: root.height * 0.64 - height / 2 + (inputBridge.cursorNY - 0.5) * root.height * 0.08
+        x: root.width * 0.70 - width / 2 + (inputBridge.cursorNX - 0.5) * root.width * 0.28
+        y: root.height * 0.64 - height / 2 + (inputBridge.cursorNY - 0.5) * root.height * 0.22
             + (root.mouseClicked ? root.height * 0.02 : 0)
+        rotation: (inputBridge.cursorNX - 0.5) * 18
         source: Qt.resolvedUrl("assets/mouse.png")
         fillMode: Image.PreserveAspectFit
         smooth: true

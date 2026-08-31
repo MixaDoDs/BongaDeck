@@ -43,11 +43,13 @@ cmake --install build --prefix ~/.local
 monitor=PRIMARY
 position=down-right
 size=50%
+mode=mouse
 ```
 
 - `monitor` — `PRIMARY` или имя выхода, как в `DP-1` / `HDMI-A-1`
 - `position` — `up-left`, `up`, `up-right`, `left`, `center`, `right`, `down-left`, `down`, `down-right`
 - `size` — масштаб спрайта `864×360` (`50%` = `432×180`)
+- `mode` — `keyboard` (обе лапы по клаве, мышки нет) или `mouse` (левая лапа на всю клаву, правая водит мышку по всем мониторам)
 
 Не запускай от root.
 
