@@ -70,11 +70,11 @@ Window {
     Image {
         id: mouseSprite
         visible: root.mouseMode
-        width: root.width * 0.12
-        height: width
-        x: root.width * 0.60 + (inputBridge.cursorNX - 0.5) * root.width * 0.24
-        y: root.height * 0.50 + (inputBridge.cursorNY - 0.5) * root.height * 0.30
-            + (root.mouseClicked ? root.height * 0.03 : 0)
+        width: root.width * 0.095
+        height: width * 1.2
+        x: root.width * 0.698 - width / 2 + (inputBridge.cursorNX - 0.5) * root.width * 0.07
+        y: root.height * 0.64 - height / 2 + (inputBridge.cursorNY - 0.5) * root.height * 0.08
+            + (root.mouseClicked ? root.height * 0.02 : 0)
         source: Qt.resolvedUrl("assets/mouse.png")
         fillMode: Image.PreserveAspectFit
         smooth: true

@@ -151,6 +151,7 @@ public:
     bool mousePresent() const { return m_mousePresent; }
     qreal cursorNX() const { return m_cursorNX; }
     qreal cursorNY() const { return m_cursorNY; }
+    void setTargetScreen(QScreen *screen) { m_targetScreen = screen; pollCursor(); }
 
     Q_INVOKABLE void start()
     {
@@ -232,7 +233,7 @@ private slots:
     void pollCursor()
     {
         const QPoint point = QCursor::pos();
-        QScreen *screen = QGuiApplication::screenAt(point);
+        QScreen *screen = m_targetScreen ? m_targetScreen : QGuiApplication::screenAt(point);
         if (!screen) screen = QGuiApplication::primaryScreen();
         if (!screen) return;
         const QRect geometry = screen->geometry();
@@ -251,6 +252,7 @@ private:
     bool m_useEvdev = true;
     bool m_debugInput = false;
     bool m_stopping = false;
+    QScreen *m_targetScreen = nullptr;
     bool m_mousePresent = false;
     qreal m_cursorNX = 0.5;
     qreal m_cursorNY = 0.5;
@@ -318,6 +320,7 @@ int main(int argc, char **argv)
         || parser.isSet(simulateInputOption);
 
     InputBridge input(!simulation, parser.isSet(debugInputOption));
+    input.setTargetScreen(targetScreen);
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty(QStringLiteral("inputBridge"), &input);
     engine.rootContext()->setContextProperty(QStringLiteral("debugInput"), parser.isSet(debugInputOption));
@@ -370,7 +373,7 @@ int main(int argc, char **argv)
         configWatcher->addPath(liveConfigDir);
         if (QFileInfo::exists(liveConfig)) configWatcher->addPath(liveConfig);
     };
-    const auto applyLiveConfig = [window, layerWindow, &engine, liveConfig, armConfigWatcher] {
+    const auto applyLiveConfig = [window, layerWindow, &engine, &input, liveConfig, armConfigWatcher] {
         QSettings live(liveConfig, QSettings::IniFormat);
         live.sync();
         QScreen *screen = screenByName(live.value(QStringLiteral("Overlay/monitor"),
@@ -383,6 +386,7 @@ int main(int argc, char **argv)
             QStringLiteral("100%")).toString();
         const QSize size = overlaySizeForPercent(overlaySizePercent(configuredSize));
         layerWindow->setScreen(screen);
+        input.setTargetScreen(screen);
         layerWindow->setAnchors(anchorsForPosition(position));
         layerWindow->setMargins(marginsForPosition(position));
         layerWindow->setDesiredSize(size);
